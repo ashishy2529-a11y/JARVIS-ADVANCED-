@@ -129,6 +129,36 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         "Opening ${packageManager.getApplicationLabel(match)}."
                     } else "I couldn't find an installed app matching $requested."
                 }
+                lower.startsWith("call ") || lower.startsWith("dial ") -> {
+                    val number = q.substringAfter(" ").trim()
+                    val digits = number.filter { it.isDigit() || it == '+' }
+                    if (digits.count { it.isDigit() } < 5) "Please provide a valid phone number. I will open the dialer without placing the call."
+                    else {
+                        startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$digits")))
+                        "Opening the dialer. You can review and place the call yourself."
+                    }
+                }
+                lower.startsWith("sms ") || lower.startsWith("text ") -> {
+                    val parts = q.split(Regex("\\s+"), limit = 3)
+                    if (parts.size < 3) "Try: sms 9876543210 Your message."
+                    else {
+                        val number = parts[1].filter { it.isDigit() || it == '+' }
+                        if (number.count { it.isDigit() } < 5) "Please provide a valid phone number."
+                        else {
+                            val sms = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:$number")).putExtra("sms_body", parts[2])
+                            startActivity(sms)
+                            "Opening your messaging app with the draft. Review it before sending."
+                        }
+                    }
+                }
+                lower.startsWith("navigate to ") || lower.startsWith("map ") -> {
+                    val place = if (lower.startsWith("map ")) q.removePrefix("map ").trim() else q.substringAfter("navigate to ").trim()
+                    if (place.isBlank()) "Tell me where you want to navigate."
+                    else {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(place))))
+                        "Opening maps for $place."
+                    }
+                }
                 lower.startsWith("search ") -> {
                     startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q.removePrefix("search ").trim()))
                     "Searching the web."
