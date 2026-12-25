@@ -5,11 +5,12 @@ A native Android personal-assistant project, built in real milestones rather tha
 ## Current build: 0.1.0
 
 - Native Android application using Kotlin and Jetpack Compose.
-- Futuristic dark interface.
+- Tony Stark-inspired dark holographic HUD with animated cyan circular instrumentation.
 - Text conversation screen.
 - Tap-to-talk speech recognition using the Android speech service.
 - Spoken responses using Android Text-to-Speech.
 - Local starter commands for greetings, date, time and help.
+- Android intents for opening installed apps, opening system settings, web search and setting alarms through the Clock app.
 - No API key or account required for this starter build.
 
 ## Build and run
@@ -50,4 +51,4 @@ APK location: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Project status
 
-Early development. Features will be added in stages and tested before being described as complete.
+Early development. The latest Android build is being verified by GitHub Actions. Cloud AI, persistent memory, background wake word and device testing are not complete yet.
