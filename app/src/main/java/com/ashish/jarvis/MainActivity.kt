@@ -253,6 +253,16 @@ private fun AssistantScreen(
     fun send(raw: String) {
         val question = raw.trim()
         if (question.isBlank() || waiting) return
+        if (question.equals("clear chat", ignoreCase = true) || question.equals("delete chat history", ignoreCase = true)) {
+            messages.clear()
+            store.clear()
+            val confirmation = Message("Conversation history cleared on this device.", false)
+            messages.add(confirmation)
+            store.save(messages)
+            speak(confirmation.text)
+            input = ""
+            return
+        }
         val previous = messages.map { ChatTurn(if (it.user) "user" else "assistant", it.text) }
         messages.add(Message(question, true))
         store.save(messages)
