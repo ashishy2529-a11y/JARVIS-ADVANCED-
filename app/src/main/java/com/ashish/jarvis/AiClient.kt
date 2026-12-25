@@ -8,7 +8,7 @@ import java.net.URL
 data class ChatTurn(val role: String, val content: String)
 
 class AiClient(private val settings: SecureSettings) {
-    fun answer(history: List<ChatTurn>, userMessage: String): String {
+    fun answer(history: List<ChatTurn>, userMessage: String, memories: List<String> = emptyList()): String {
         val key = settings.readApiKey()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("Add your AI API key in JARVIS Settings to enable intelligent conversations.")
         val endpoint = settings.endpoint()
@@ -16,7 +16,7 @@ class AiClient(private val settings: SecureSettings) {
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content",
             "You are JARVIS, a calm, capable personal assistant. Be helpful, accurate and concise. " +
-            "Never claim to have performed a phone action unless the Android app confirms it."))
+            "Never claim to have performed a phone action unless the Android app confirms it. " +\n            if (memories.isEmpty()) "No saved user memories are available." else "User-approved saved context: " + memories.joinToString("; ")))
         history.takeLast(16).forEach { turn ->
             if (turn.role == "user" || turn.role == "assistant") {
                 messages.put(JSONObject().put("role", turn.role).put("content", turn.content))
