@@ -58,11 +58,61 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) recognizer = SpeechRecognizer.createSpeechRecognizer(this)
-        setContent { AssistantScreen(::startVoice, ::speak) }
+        setContent { AssistantScreen(::startVoice, ::speak, ::runDeviceCommand) }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) tts?.language = Locale.getDefault()
+    }
+
+    private fun runDeviceCommand(command: String): String? {
+        val q = command.trim()
+        val lower = q.lowercase(Locale.getDefault())
+        return try {
+            when {
+                lower.startsWith("open ") -> {
+                    val requested = lower.removePrefix("open ").trim()
+                    val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                    val match = apps.firstOrNull { packageManager.getApplicationLabel(it).toString().lowercase(Locale.getDefault()).contains(requested) }
+                    val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                        "Opening ${packageManager.getApplicationLabel(match!!)}."
+                    } else "I couldn't find an installed app matching $requested."
+                }
+                lower.startsWith("search ") -> {
+                    val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q.removePrefix("search ").trim())
+                    startActivity(search)
+                    "Searching the web."
+                }
+                lower.contains("open settings") -> {
+                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    "Opening Android settings."
+                }
+                lower.contains("set an alarm") || lower.startsWith("set alarm") -> {
+                    val time = Regex("(\\d{1,2}):(\\d{2})").find(q)
+                    if (time == null) "Please say the alarm time like: set alarm for 07:30."
+                    else {
+                        val hour = time.groupValues[1].toInt()
+                        val minute = time.groupValues[2].toInt()
+                        if (hour !in 0..23 || minute !in 0..59) "That time is not valid."
+                        else {
+                            val label = q.substringAfter("alarm", "JARVIS alarm").trim().ifBlank { "JARVIS alarm" }
+                            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+                            startActivity(intent)
+                            "Opening the clock app to set your alarm for %02d:%02d.".format(hour, minute)
+                        }
+                    }
+                }
+                else -> null
+            }
+        } catch (_: Exception) {
+            "Android couldn't complete that action. Please check that a compatible app is installed."
+        }
     }
 
     private fun speak(text: String) {
@@ -106,7 +156,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 }
 
 @Composable
-private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -> Unit) {
+private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -> Unit, deviceCommand: (String) -> String?) {
     var input by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf(Message("JARVIS systems online. I can chat, listen when you tap the microphone, and speak my replies. What can I help you with?", false)) }
@@ -116,7 +166,7 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
         if (question.isBlank()) return
         messages.add(Message(question, true))
         input = ""
-        val answer = LocalAssistant.reply(question)
+        val answer = deviceCommand(question) ?: LocalAssistant.reply(question)
         messages.add(Message(answer, false))
         speak(answer)
     }
