@@ -1,54 +1,68 @@
-# JARVIS-ADVANCED-
+# JARVIS — Advanced Android Assistant
 
-A native Android personal-assistant project, built in real milestones rather than as a static demo.
+A native Android personal assistant with a Stark-inspired holographic interface, tap-to-talk voice input, spoken responses, configurable AI connectivity, local conversation history, private on-device memory and Android shortcuts.
 
-## Current build: 0.1.0
+## Implemented features
 
-- Native Android application using Kotlin and Jetpack Compose.
-- Tony Stark-inspired dark holographic HUD with animated cyan circular instrumentation.
-- Text conversation screen.
-- Tap-to-talk speech recognition using the Android speech service.
-- Spoken responses using Android Text-to-Speech.
-- Local starter commands for greetings, date, time and help.
-- Android intents for opening installed apps, opening system settings, web search and setting alarms through the Clock app.
-- No API key or account required for this starter build.
+- Kotlin + Jetpack Compose Android app.
+- Animated cyan holographic HUD and dark interface.
+- Text chat, tap-to-talk speech recognition and Android Text-to-Speech.
+- Configurable OpenAI-compatible chat-completions endpoint and model.
+- API key encrypted using AES-GCM with an Android Keystore key.
+- Local conversation history (last 100 messages).
+- User-controlled local memory commands:
+  - `remember that <fact>`
+  - `what do you remember about me`
+  - `forget all memories`
+- Device commands:
+  - `open <app name>`
+  - `open settings`
+  - `search <query>`
+  - `set alarm for HH:MM`
+  - `remind me in 20 minutes to <task>`
+  - `remind me at HH:MM to <task>`
+  - `what time is it` and `what is the date`
+- Reminder notifications, with Android notification permission handling.
+- GitHub Actions builds a debug APK and uploads it as an artifact.
 
-## Build and run
+## AI provider configuration
+
+1. Install and open JARVIS.
+2. Open the gear/settings control.
+3. Enter an API key from a provider that supports the OpenAI chat-completions request format.
+4. Enter that provider's HTTPS chat-completions endpoint and model identifier.
+5. Save and send a message.
+
+The key is stored encrypted on the device. It is not part of the source code, Git history or repository. API usage may incur charges according to the provider. The app does not provide an API subscription or free quota.
+
+## Build
 
 Requirements: Android Studio, JDK 17, Android SDK 35 and Gradle 8.9.
 
-1. Clone this repository.
-2. Open the project folder in Android Studio.
-3. Allow Gradle sync to finish.
-4. Connect an Android phone with USB debugging enabled, or use an emulator.
-5. Run the `app` configuration.
-6. Allow microphone permission when you first tap the microphone.
+- Open the repository in Android Studio and allow Gradle sync.
+- Run the `app` configuration on a device or emulator.
+- Or run `gradle assembleDebug`.
+- The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-You can also build a debug APK from a machine with Gradle installed:
+GitHub Actions also uploads the APK as the `jarvis-debug-apk` artifact for successful builds.
 
-```bash
-gradle assembleDebug
-```
+## Privacy and safety
 
-APK location: `app/build/outputs/apk/debug/app-debug.apk`.
+- The app only starts microphone recognition after the user taps the microphone.
+- Android speech recognition may use the device's configured recognition service and may process audio online.
+- AI chat content and user-approved saved memory are sent to the configured AI provider when an AI answer is requested.
+- Personal memory and conversation history are stored locally in app preferences. Use the memory commands to clear saved facts.
+- API credentials are encrypted with Android Keystore. Do not paste keys into GitHub, source files or public issues.
+- Device actions are restricted to explicit commands and Android intents.
 
-## Privacy and current limitations
+## Not yet complete / requires real-device validation
 
-- The microphone is activated only after the user taps the microphone control.
-- Android's speech recognition service may process audio using its own network service, depending on device configuration.
-- This version does not upload chat messages to a custom server.
-- Do not commit API keys, passwords, personal data or signing credentials to this public repository.
-- There is no hidden always-listening service in this version.
-- The starter response engine is not a general-purpose AI model.
+- Always-on wake-word activation. This needs an explicit privacy and foreground-service design and cannot be guaranteed across Android manufacturers or battery policies.
+- Reminder restoration after a device reboot.
+- Full physical-device QA across Android versions and manufacturer ROMs.
+- Signed release APK and release signing-key setup.
+- Optional integrations beyond the generic OpenAI-compatible AI endpoint.
 
-## Roadmap
+## Current status
 
-1. Starter voice/text app and local commands.
-2. Optional AI provider configuration, conversation history and persistent memory.
-3. User-approved Android actions: open apps, alarms, reminders and supported intents.
-4. Opt-in wake-word/background mode with visible notification and battery controls.
-5. Testing, privacy review, release signing and APK distribution.
-
-## Project status
-
-Early development. The latest Android build is being verified by GitHub Actions. Cloud AI, persistent memory, background wake word and device testing are not complete yet.
+The project is under active development. GitHub Actions is the source of truth for whether the latest commit builds. A successful debug build does not replace physical-device testing.
