@@ -1,6 +1,8 @@
 package com.ashish.jarvis
 
 import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -9,12 +11,10 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,28 +27,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import java.util.concurrent.Executors
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 private val Midnight = Color(0xFF07111F)
 private val SurfaceBlue = Color(0xFF102238)
@@ -66,65 +64,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tts = TextToSpeech(this, this)
         secureSettings = SecureSettings(this)
         conversationStore = ConversationStore(this)
+        tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         setContent { AssistantScreen(::startVoice, ::speak, ::runDeviceCommand, ::askAi, secureSettings, conversationStore) }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) tts?.language = Locale.getDefault()
-    }
-
-    private fun runDeviceCommand(command: String): String? {
-        val q = command.trim()
-        val lower = q.lowercase(Locale.getDefault())
-        return try {
-            when {
-                lower.contains("open settings") -> {
-                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-                    "Opening Android settings."
-                }
-                lower.startsWith("open ") -> {
-                    val requested = lower.removePrefix("open ").trim()
-                    val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
-                    val match = apps.firstOrNull { packageManager.getApplicationLabel(it).toString().lowercase(Locale.getDefault()).contains(requested) }
-                    val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
-                    if (launch != null) {
-                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(launch)
-                        "Opening ${packageManager.getApplicationLabel(match!!)}."
-                    } else "I couldn't find an installed app matching $requested."
-                }
-                lower.startsWith("search ") -> {
-                    val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q.removePrefix("search ").trim())
-                    startActivity(search)
-                    "Searching the web."
-                }
-                lower.contains("set an alarm") || lower.startsWith("set alarm") -> {
-                    val time = Regex("(\\d{1,2}):(\\d{2})").find(q)
-                    if (time == null) "Please say the alarm time like: set alarm for 07:30."
-                    else {
-                        val hour = time.groupValues[1].toInt()
-                        val minute = time.groupValues[2].toInt()
-                        if (hour !in 0..23 || minute !in 0..59) "That time is not valid."
-                        else {
-                            val label = q.substringAfter("alarm", "JARVIS alarm").trim().ifBlank { "JARVIS alarm" }
-                            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
-                                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
-                                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
-                                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
-                            startActivity(intent)
-                            "Opening the clock app to set your alarm for %02d:%02d.".format(hour, minute)
-                        }
-                    }
-                }
-                else -> null
-            }
-        } catch (_: Exception) {
-            "Android couldn't complete that action. Please check that a compatible app is installed."
-        }
     }
 
     private fun askAi(history: List<ChatTurn>, question: String, onResult: (String) -> Unit) {
@@ -135,9 +83,97 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun speak(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+    private fun runDeviceCommand(command: String): String? {
+        val q = command.trim()
+        val lower = q.lowercase(Locale.getDefault())
+        return try {
+            when {
+                lower == "open settings" || lower == "open phone settings" -> {
+                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    "Opening Android settings."
+                }
+                lower.startsWith("open ") -> {
+                    val requested = lower.removePrefix("open ").trim()
+                    val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                    val match = apps.firstOrNull {
+                        packageManager.getApplicationLabel(it).toString().lowercase(Locale.getDefault()).contains(requested)
+                    }
+                    val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+                    if (launch != null) {
+                        startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        "Opening ${packageManager.getApplicationLabel(match)}."
+                    } else "I couldn't find an installed app matching $requested."
+                }
+                lower.startsWith("search ") -> {
+                    startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q.removePrefix("search ").trim()))
+                    "Searching the web."
+                }
+                lower.startsWith("remind me in ") -> {
+                    val match = Regex("remind me in (\\d+) (minutes?|hours?) to (.+)", RegexOption.IGNORE_CASE).find(q)
+                    if (match == null) "Try: remind me in 20 minutes to call home."
+                    else {
+                        val amount = match.groupValues[1].toLong()
+                        val unit = match.groupValues[2].lowercase(Locale.getDefault())
+                        val delay = amount * if (unit.startsWith("hour")) 3600000L else 60000L
+                        if (amount <= 0 || delay > 30L * 24 * 60 * 60 * 1000) "Choose a reminder between 1 minute and 30 days."
+                        else {
+                            scheduleReminder(match.groupValues[3], System.currentTimeMillis() + delay)
+                            "Reminder scheduled: ${match.groupValues[3]}."
+                        }
+                    }
+                }
+                lower.startsWith("remind me at ") -> {
+                    val match = Regex("remind me at (\\d{1,2}):(\\d{2}) to (.+)", RegexOption.IGNORE_CASE).find(q)
+                    if (match == null) "Try: remind me at 18:30 to study."
+                    else {
+                        val hour = match.groupValues[1].toInt()
+                        val minute = match.groupValues[2].toInt()
+                        if (hour !in 0..23 || minute !in 0..59) "That reminder time is invalid."
+                        else {
+                            val calendar = Calendar.getInstance().apply {
+                                set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+                            }
+                            scheduleReminder(match.groupValues[3], calendar.timeInMillis)
+                            "Reminder scheduled for %02d:%02d: %s.".format(hour, minute, match.groupValues[3])
+                        }
+                    }
+                }
+                lower.contains("set an alarm") || lower.startsWith("set alarm") -> {
+                    val time = Regex("(\\d{1,2}):(\\d{2})").find(q)
+                    if (time == null) "Say the alarm time like: set alarm for 07:30."
+                    else {
+                        val hour = time.groupValues[1].toInt()
+                        val minute = time.groupValues[2].toInt()
+                        if (hour !in 0..23 || minute !in 0..59) "That time is not valid."
+                        else {
+                            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "JARVIS alarm")
+                            startActivity(intent)
+                            "Opening Clock to set your alarm for %02d:%02d.".format(hour, minute)
+                        }
+                    }
+                }
+                else -> null
+            }
+        } catch (_: Exception) {
+            "Android couldn't complete that action. Check that a compatible app is installed."
+        }
     }
+
+    private fun scheduleReminder(title: String, triggerAt: Long) {
+        val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        val intent = Intent(this, ReminderReceiver::class.java).putExtra("title", title).putExtra("id", id)
+        val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        (getSystemService(ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 78)
+        }
+    }
+
+    private fun speak(text: String) { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response") }
 
     private fun startVoice(onText: (String) -> Unit) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -177,19 +213,42 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 }
 
 @Composable
-private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -> Unit, deviceCommand: (String) -> String?, askAi: (List<ChatTurn>, String, (String) -> Unit) -> Unit, secureSettings: SecureSettings, store: ConversationStore) {
+private fun AssistantScreen(
+    voice: ((String) -> Unit) -> Unit,
+    speak: (String) -> Unit,
+    deviceCommand: (String) -> String?,
+    askAi: (List<ChatTurn>, String, (String) -> Unit) -> Unit,
+    settings: SecureSettings,
+    store: ConversationStore
+) {
     var input by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
-    val messages = remember { mutableStateListOf(Message("JARVIS systems online. I can chat, listen when you tap the microphone, and speak my replies. What can I help you with?", false)) }
+    var waiting by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    val messages = remember { mutableStateListOf<Message>().apply { addAll(store.load()) } }
+    if (messages.isEmpty()) messages.add(Message("JARVIS systems online. Configure an AI provider in Settings to enable intelligent conversations.", false))
 
     fun send(raw: String) {
         val question = raw.trim()
-        if (question.isBlank()) return
+        if (question.isBlank() || waiting) return
+        val previous = messages.map { ChatTurn(if (it.user) "user" else "assistant", it.text) }
         messages.add(Message(question, true))
+        store.save(messages)
         input = ""
-        val answer = deviceCommand(question) ?: LocalAssistant.reply(question)
-        messages.add(Message(answer, false))
-        speak(answer)
+        val action = deviceCommand(question)
+        if (action != null) {
+            messages.add(Message(action, false))
+            store.save(messages)
+            speak(action)
+        } else {
+            waiting = true
+            askAi(previous, question) { answer ->
+                waiting = false
+                messages.add(Message(answer, false))
+                store.save(messages)
+                speak(answer)
+            }
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = ElectricBlue, background = Midnight, surface = SurfaceBlue, onSurface = Color.White)) {
@@ -197,17 +256,16 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("J.A.R.V.I.S.", color = ElectricBlue, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    Text("PERSONAL ASSISTANT  /  BUILD 0.1", color = SoftBlue, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Text("PERSONAL ASSISTANT  /  BUILD 0.2", color = SoftBlue, fontSize = 10.sp, letterSpacing = 1.5.sp)
                 }
+                IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = ElectricBlue) }
                 Surface(color = Color(0xFF123B3A), shape = RoundedCornerShape(20.dp)) {
-                    Text("● READY", color = Color(0xFF69E9C0), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    Text(if (waiting) "● THINKING" else "● READY", color = Color(0xFF69E9C0), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                 }
             }
-            Spacer(Modifier.height(22.dp))
-            Box(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
-                HudCore(listening = listening)
-            }
-            Text(if (listening) "LISTENING" else "AWAITING INSTRUCTIONS", color = ElectricBlue, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp))
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { HudCore(listening || waiting) }
+            Text(if (listening) "LISTENING" else if (waiting) "PROCESSING REQUEST" else "AWAITING INSTRUCTIONS", color = ElectricBlue, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 14.dp))
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(messages) { message ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.user) Arrangement.End else Arrangement.Start) {
@@ -221,12 +279,15 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
                     }
                 }
             }
+            if (showSettings) SettingsDialog(settings, onDismiss = { showSettings = false })
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(Modifier.weight(1f), color = SurfaceBlue, shape = RoundedCornerShape(25.dp)) {
                     BasicTextField(
-                        value = input, onValueChange = { input = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 15.dp),
-                        singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                        value = input, onValueChange = { input = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 15.dp),
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { send(input) }),
                         decorationBox = { inner -> if (input.isEmpty()) Text("Message JARVIS...", color = SoftBlue, fontSize = 14.sp); inner() }
@@ -238,7 +299,7 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
                 }, modifier = Modifier.size(48.dp).background(Color(0xFF12364B), CircleShape)) {
                     Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = ElectricBlue)
                 }
-                IconButton(onClick = { send(input) }, modifier = Modifier.size(48.dp).background(ElectricBlue, CircleShape)) {
+                IconButton(onClick = { send(input) }, enabled = !waiting, modifier = Modifier.size(48.dp).background(ElectricBlue, CircleShape)) {
                     Icon(Icons.Default.Send, contentDescription = "Send", tint = Midnight)
                 }
             }
@@ -247,21 +308,36 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
     }
 }
 
-internal object LocalAssistant {
-    fun reply(message: String): String {
-        val q = message.lowercase(Locale.getDefault())
-        return when {
-            listOf("hello", "hi jarvis", "hey jarvis", "good morning", "good evening").any { q.contains(it) } ->
-                "Hello. All starter systems are operational. How may I assist?"
-            "time" in q -> "The time on your device is " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()) + "."
-            "date" in q || "day is it" in q -> "Today is " + SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date()) + "."
-            "who are you" in q || "your name" in q -> "I am JARVIS, your personal Android assistant. This is the first functional build."
-            "help" == q.trim() || "what can you do" in q -> "I can chat using starter local responses, tell you the time and date, accept voice input, and speak replies. AI connectivity, memory and Android actions are planned upgrades."
-            "thank" in q -> "You're welcome. Always ready."
-            q.startsWith("open ") -> "I understand you want to open " + q.removePrefix("open ") + ". App launching is planned for the next development milestone."
-            else -> "I received your message: " + message + ". This starter build uses a small local response engine, not a connected AI model yet. The next milestone is optional AI connectivity and persistent memory."
-        }
-    }
+@Composable
+private fun SettingsDialog(settings: SecureSettings, onDismiss: () -> Unit) {
+    var key by remember { mutableStateOf("") }
+    var endpoint by remember { mutableStateOf(settings.endpoint()) }
+    var model by remember { mutableStateOf(settings.model()) }
+    var reveal by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("JARVIS AI CONFIGURATION") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("The API key is encrypted with Android Keystore and stays on this device.", fontSize = 12.sp)
+                OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text("API key (blank keeps existing)") }, singleLine = true,
+                    visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation())
+                TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Hide key" else "Show key") }
+                OutlinedTextField(value = endpoint, onValueChange = { endpoint = it }, label = { Text("HTTPS chat completions endpoint") }, singleLine = true)
+                OutlinedTextField(value = model, onValueChange = { model = it }, label = { Text("Model identifier") }, singleLine = true)
+                Text("Choose an OpenAI-compatible provider. Provider pricing and free quotas are controlled by that provider.", fontSize = 11.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (key.isNotBlank()) settings.saveApiKey(key)
+                settings.saveEndpoint(endpoint)
+                settings.saveModel(model)
+                onDismiss()
+            }) { Text("SAVE") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } }
+    )
 }
 
 @Composable
@@ -283,10 +359,13 @@ private fun HudCore(listening: Boolean) {
             drawArc(cyan, -35f, 92f, false, Offset(cx-r*1.12f, cy-r*1.12f), androidx.compose.ui.geometry.Size(r*2.24f, r*2.24f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
             drawArc(cyan.copy(alpha = 0.55f), 150f, 58f, false, Offset(cx-r*1.12f, cy-r*1.12f), androidx.compose.ui.geometry.Size(r*2.24f, r*2.24f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
             for (i in 0 until 48) {
-                val a = Math.toRadians(i * 7.5)
+                val angle = Math.toRadians(i * 7.5)
                 val inner = r * if (i % 4 == 0) 1.00f else 1.08f
                 val outer = r * 1.15f
-                drawLine(cyan.copy(alpha = if (i % 4 == 0) 0.8f else 0.25f), Offset(cx+kotlin.math.cos(a).toFloat()*inner, cy+kotlin.math.sin(a).toFloat()*inner), Offset(cx+kotlin.math.cos(a).toFloat()*outer, cy+kotlin.math.sin(a).toFloat()*outer), if (i % 4 == 0) 1.5.dp.toPx() else 0.7.dp.toPx())
+                drawLine(cyan.copy(alpha = if (i % 4 == 0) 0.8f else 0.25f),
+                    Offset(cx+kotlin.math.cos(angle).toFloat()*inner, cy+kotlin.math.sin(angle).toFloat()*inner),
+                    Offset(cx+kotlin.math.cos(angle).toFloat()*outer, cy+kotlin.math.sin(angle).toFloat()*outer),
+                    if (i % 4 == 0) 1.5.dp.toPx() else 0.7.dp.toPx())
             }
         }
         drawCircle(cyan.copy(alpha = 0.13f), r * 0.62f)
