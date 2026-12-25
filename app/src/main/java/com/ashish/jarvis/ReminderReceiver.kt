@@ -10,6 +10,19 @@ import android.os.Build
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val store = ReminderStore(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            store.all().filter { it.triggerAt > System.currentTimeMillis() }.forEach { entry ->
+                val pendingIntent = PendingIntent.getBroadcast(context, entry.id,
+                    Intent(context, ReminderReceiver::class.java).putExtra("title", entry.title).putExtra("id", entry.id),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                alarm.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, entry.triggerAt, pendingIntent)
+            }
+            return
+        }
+        val id = intent.getIntExtra("id", 1001)
+        store.remove(id)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "jarvis_reminders"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
