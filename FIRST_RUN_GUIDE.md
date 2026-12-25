@@ -64,6 +64,26 @@ When an AI answer is requested, saved facts may be included in the request sent 
 - A signed release APK is not configured. The debug APK is for testing. A distributable release requires a signing keystore that you create and keep private.
 - Physical-device testing is still required. Test voice recognition, reminders, app launching, dialer/SMS/map intents and AI connectivity on your own phone.
 
-## 7. Before sharing the app
+## 7. Prepare a signed release APK
 
-Do not share the debug APK as a production release. First complete device testing, decide whether to implement wake-word mode, create a release-signing keystore, and configure signing credentials securely outside the public repository.
+The repository includes a manual **Android Release** workflow. It will not run until you create a signing keystore and add its values as GitHub Actions secrets.
+
+1. On a computer with JDK 17 installed, create a keystore and alias. Keep the file and passwords private:
+
+   `keytool -genkeypair -v -keystore jarvis-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias jarvis`
+
+2. Convert the keystore file to a Base64 string. On Linux use `base64 -w 0 jarvis-release.jks`. On macOS use `base64 jarvis-release.jks | tr -d '\n'`.
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
+4. Add these four secrets:
+   - `JARVIS_KEYSTORE_BASE64` — the Base64 string from step 2.
+   - `JARVIS_STORE_PASSWORD` — the keystore password.
+   - `JARVIS_KEY_ALIAS` — `jarvis`.
+   - `JARVIS_KEY_PASSWORD` — the key password.
+5. Open the **Actions** tab, select **Android Release**, choose **Run workflow** and start it.
+6. When it succeeds, download the `jarvis-release-apk` artifact.
+
+Never commit the keystore or its passwords to this public repository. Keep a secure backup of the keystore; losing it can prevent you from updating the same app signing identity.
+
+## 8. Before sharing the app
+
+Do not share the debug APK as a production release. First complete physical-device testing and decide whether you want always-on wake-word mode. The current app listens only after you tap the microphone.
