@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <application android:allowBackup="false" android:label="JARVIS" android:theme="@style/Theme.Jarvis" android:supportsRtl="true">
+    <application android:allowBackup="false" android:icon="@drawable/ic_jarvis" android:roundIcon="@drawable/ic_jarvis" android:label="JARVIS" android:theme="@style/Theme.Jarvis" android:supportsRtl="true">
         <receiver android:name=".ReminderReceiver" android:enabled="true" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
