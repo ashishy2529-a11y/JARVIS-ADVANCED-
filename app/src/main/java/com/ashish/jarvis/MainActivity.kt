@@ -70,6 +70,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val lower = q.lowercase(Locale.getDefault())
         return try {
             when {
+                lower.contains("open settings") -> {
+                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    "Opening Android settings."
+                }
                 lower.startsWith("open ") -> {
                     val requested = lower.removePrefix("open ").trim()
                     val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
@@ -85,10 +89,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q.removePrefix("search ").trim())
                     startActivity(search)
                     "Searching the web."
-                }
-                lower.contains("open settings") -> {
-                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-                    "Opening Android settings."
                 }
                 lower.contains("set an alarm") || lower.startsWith("set alarm") -> {
                     val time = Regex("(\\d{1,2}):(\\d{2})").find(q)
