@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val lower = q.lowercase(Locale.getDefault())
         return try {
             when {
+                lower in listOf("hi", "hello", "hey jarvis", "good morning", "good evening") -> "Hello. JARVIS is online. How can I assist?"
+                lower == "help" || lower == "what can you do" -> "I can answer using your configured AI provider, listen when you tap the microphone, speak replies, open apps, search the web, set alarms, schedule reminders and remember facts you explicitly ask me to save."
+                lower == "who are you" || lower == "what is your name" -> "I am JARVIS, your Android personal assistant."
                 lower.contains("what time is it") || lower == "time" -> {
                     "The time on your device is " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()) + "."
                 }
