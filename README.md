@@ -18,10 +18,14 @@ A native Android personal assistant with a Stark-inspired holographic interface,
   - `open <app name>`
   - `open settings`
   - `search <query>`
+  - `call <phone number>` (opens dialer; does not place the call)
+  - `sms <phone number> <message>` (opens a draft; does not send automatically)
+  - `navigate to <place>` (opens a maps app)
   - `set alarm for HH:MM`
   - `remind me in 20 minutes to <task>`
   - `remind me at HH:MM to <task>`
   - `what time is it` and `what is the date`
+  - `clear chat` or `delete chat history`
 - Reminder notifications, with Android notification permission handling and reboot restoration.
 - GitHub Actions builds a debug APK and uploads it as an artifact.
 
