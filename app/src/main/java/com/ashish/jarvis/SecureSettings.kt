@@ -16,7 +16,7 @@ class SecureSettings(context: Context) {
 
     fun saveApiKey(value: String) {
         if (value.isBlank()) {
-            prefs.edit().remove("api_key").apply()
+            prefs.edit().remove("api_key_ciphertext").remove("api_key_iv").apply()
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
