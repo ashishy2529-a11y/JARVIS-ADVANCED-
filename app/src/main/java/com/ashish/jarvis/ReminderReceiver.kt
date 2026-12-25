@@ -1,0 +1,33 @@
+package com.ashish.jarvis
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "jarvis_reminders"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(channelId, "JARVIS reminders", NotificationManager.IMPORTANCE_HIGH))
+        }
+        val title = intent.getStringExtra("title") ?: "Your reminder"
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, channelId)
+        } else {
+            @Suppress("DEPRECATION") Notification.Builder(context)
+        }.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("JARVIS REMINDER")
+            .setContentText(title)
+            .setAutoCancel(true)
+            .setPriority(Notification.PRIORITY_HIGH)
+            .build()
+        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            manager.notify(intent.getIntExtra("id", 1001), notification)
+        }
+    }
+}
