@@ -16,11 +16,8 @@ class ReminderReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(NotificationChannel(channelId, "JARVIS reminders", NotificationManager.IMPORTANCE_HIGH))
         }
         val title = intent.getStringExtra("title") ?: "Your reminder"
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, channelId)
-        } else {
-            @Suppress("DEPRECATION") Notification.Builder(context)
-        }.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val notification = Notification.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("JARVIS REMINDER")
             .setContentText(title)
             .setAutoCancel(true)
