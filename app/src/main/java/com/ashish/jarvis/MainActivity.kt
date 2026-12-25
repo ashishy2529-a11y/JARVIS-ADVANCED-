@@ -26,6 +26,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import java.util.concurrent.Executors
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,12 +60,17 @@ data class Message(val text: String, val user: Boolean)
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
+    private lateinit var secureSettings: SecureSettings
+    private lateinit var conversationStore: ConversationStore
+    private val aiExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
+        secureSettings = SecureSettings(this)
+        conversationStore = ConversationStore(this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) recognizer = SpeechRecognizer.createSpeechRecognizer(this)
-        setContent { AssistantScreen(::startVoice, ::speak, ::runDeviceCommand) }
+        setContent { AssistantScreen(::startVoice, ::speak, ::runDeviceCommand, ::askAi, secureSettings, conversationStore) }
     }
 
     override fun onInit(status: Int) {
@@ -115,6 +127,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun askAi(history: List<ChatTurn>, question: String, onResult: (String) -> Unit) {
+        aiExecutor.execute {
+            val result = try { AiClient(secureSettings).answer(history, question) }
+            catch (e: Exception) { e.message ?: "I could not reach the AI service. Check your connection and settings." }
+            runOnUiThread { onResult(result) }
+        }
+    }
+
     private fun speak(text: String) {
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
     }
@@ -148,6 +168,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        aiExecutor.shutdownNow()
         recognizer?.destroy()
         tts?.stop()
         tts?.shutdown()
@@ -156,7 +177,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 }
 
 @Composable
-private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -> Unit, deviceCommand: (String) -> String?) {
+private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -> Unit, deviceCommand: (String) -> String?, askAi: (List<ChatTurn>, String, (String) -> Unit) -> Unit, secureSettings: SecureSettings, store: ConversationStore) {
     var input by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf(Message("JARVIS systems online. I can chat, listen when you tap the microphone, and speak my replies. What can I help you with?", false)) }
