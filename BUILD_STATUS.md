@@ -2,6 +2,9 @@
 
 ## Automated build
 
+- Latest verified main commit: `0ac080ce71c51d7fc1232207b6d50136ecd86dfd`.
+- Latest GitHub Actions run: `51853048030` — build and unit-test workflow succeeded and uploaded `jarvis-debug-apk`.
+
 - GitHub Actions workflow: `.github/workflows/android.yml`
 - Runs unit tests and assembles the Android debug APK on pushes and pull requests.
 - Successful runs upload an artifact named `jarvis-debug-apk`.
