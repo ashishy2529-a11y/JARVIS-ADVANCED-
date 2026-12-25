@@ -59,13 +59,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private lateinit var secureSettings: SecureSettings
-    private lateinit var conversationStore: ConversationStore\n    private lateinit var memoryStore: PersonalMemoryStore
+    private lateinit var conversationStore: ConversationStore
+    private lateinit var memoryStore: PersonalMemoryStore
     private val aiExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         secureSettings = SecureSettings(this)
-        conversationStore = ConversationStore(this)\n        memoryStore = PersonalMemoryStore(this)
+        conversationStore = ConversationStore(this)
+        memoryStore = PersonalMemoryStore(this)
         tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         setContent { AssistantScreen(::startVoice, ::speak, ::runDeviceCommand, ::askAi, secureSettings, conversationStore) }
