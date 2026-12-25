@@ -174,7 +174,7 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
     }
 }
 
-private object LocalAssistant {
+internal object LocalAssistant {
     fun reply(message: String): String {
         val q = message.lowercase(Locale.getDefault())
         return when {
