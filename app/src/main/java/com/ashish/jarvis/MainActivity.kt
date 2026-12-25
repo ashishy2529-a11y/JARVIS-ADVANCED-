@@ -13,6 +13,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +31,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -127,12 +133,8 @@ private fun AssistantScreen(voice: ((String) -> Unit) -> Unit, speak: (String) -
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Surface(shape = CircleShape, color = Color(0xFF0D2B40), modifier = Modifier.size(118.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("J", color = ElectricBlue, fontSize = 66.sp, fontWeight = FontWeight.Light)
-                    }
-                }
+            Box(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
+                HudCore(listening = listening)
             }
             Text(if (listening) "LISTENING" else "AWAITING INSTRUCTIONS", color = ElectricBlue, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp))
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -188,5 +190,38 @@ internal object LocalAssistant {
             q.startsWith("open ") -> "I understand you want to open " + q.removePrefix("open ") + ". App launching is planned for the next development milestone."
             else -> "I received your message: " + message + ". This starter build uses a small local response engine, not a connected AI model yet. The next milestone is optional AI connectivity and persistent memory."
         }
+    }
+}
+
+@Composable
+private fun HudCore(listening: Boolean) {
+    val infinite = rememberInfiniteTransition(label = "hud")
+    val rotation by infinite.animateFloat(0f, 360f, infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "rotation")
+    val pulse by infinite.animateFloat(0.92f, 1.04f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
+    val cyan = if (listening) Color(0xFF8AFFFF) else ElectricBlue
+    Canvas(Modifier.size(190.dp)) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val r = size.minDimension * 0.39f
+        drawCircle(Color(0xFF0A2338), r * 1.25f)
+        drawCircle(cyan.copy(alpha = 0.10f), r * pulse, style = Stroke(width = 1.5.dp.toPx()))
+        drawCircle(cyan.copy(alpha = 0.22f), r * 1.16f, style = Stroke(width = 1.dp.toPx()))
+        drawCircle(cyan.copy(alpha = 0.65f), r, style = Stroke(width = 1.4.dp.toPx()))
+        drawCircle(cyan.copy(alpha = 0.22f), r * 0.76f, style = Stroke(width = 1.dp.toPx()))
+        rotate(rotation, pivot = Offset(cx, cy)) {
+            drawArc(cyan, -35f, 92f, false, Offset(cx-r*1.12f, cy-r*1.12f), androidx.compose.ui.geometry.Size(r*2.24f, r*2.24f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(cyan.copy(alpha = 0.55f), 150f, 58f, false, Offset(cx-r*1.12f, cy-r*1.12f), androidx.compose.ui.geometry.Size(r*2.24f, r*2.24f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            for (i in 0 until 48) {
+                val a = Math.toRadians(i * 7.5)
+                val inner = r * if (i % 4 == 0) 1.00f else 1.08f
+                val outer = r * 1.15f
+                drawLine(cyan.copy(alpha = if (i % 4 == 0) 0.8f else 0.25f), Offset(cx+kotlin.math.cos(a).toFloat()*inner, cy+kotlin.math.sin(a).toFloat()*inner), Offset(cx+kotlin.math.cos(a).toFloat()*outer, cy+kotlin.math.sin(a).toFloat()*outer), if (i % 4 == 0) 1.5.dp.toPx() else 0.7.dp.toPx())
+            }
+        }
+        drawCircle(cyan.copy(alpha = 0.13f), r * 0.62f)
+        drawCircle(cyan, r * 0.62f, style = Stroke(width = 1.5.dp.toPx()))
+        drawCircle(cyan, 3.dp.toPx(), Offset(cx, cy))
+        drawLine(cyan.copy(alpha = 0.55f), Offset(cx-r*0.48f, cy), Offset(cx+r*0.48f, cy), 1.dp.toPx())
+        drawLine(cyan.copy(alpha = 0.55f), Offset(cx, cy-r*0.48f), Offset(cx, cy+r*0.48f), 1.dp.toPx())
     }
 }
