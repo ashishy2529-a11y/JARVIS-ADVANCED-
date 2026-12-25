@@ -22,7 +22,7 @@ A native Android personal assistant with a Stark-inspired holographic interface,
   - `remind me in 20 minutes to <task>`
   - `remind me at HH:MM to <task>`
   - `what time is it` and `what is the date`
-- Reminder notifications, with Android notification permission handling.
+- Reminder notifications, with Android notification permission handling and reboot restoration.
 - GitHub Actions builds a debug APK and uploads it as an artifact.
 
 ## AI provider configuration
@@ -58,7 +58,6 @@ GitHub Actions also uploads the APK as the `jarvis-debug-apk` artifact for succe
 ## Not yet complete / requires real-device validation
 
 - Always-on wake-word activation. This needs an explicit privacy and foreground-service design and cannot be guaranteed across Android manufacturers or battery policies.
-- Reminder restoration after a device reboot.
 - Full physical-device QA across Android versions and manufacturer ROMs.
 - Signed release APK and release signing-key setup.
 - Optional integrations beyond the generic OpenAI-compatible AI endpoint.
