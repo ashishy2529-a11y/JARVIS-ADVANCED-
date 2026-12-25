@@ -61,7 +61,7 @@ When an AI answer is requested, saved facts may be included in the request sent 
 ## 6. What is not included in this build
 
 - Always-on "Hey JARVIS" wake-word listening is not implemented. The microphone currently starts only when you tap it. An always-on mode would require a separate opt-in foreground microphone service, privacy disclosures and testing against your phone's Android/battery restrictions.
-- A signed release APK is not configured. The debug APK is for testing. A distributable release requires a signing keystore that you create and keep private.
+- A signed release APK is not generated yet. The release workflow is ready, but it requires you to create a signing keystore and add its credentials as private GitHub Actions secrets (see step 7).
 - Physical-device testing is still required. Test voice recognition, reminders, app launching, dialer/SMS/map intents and AI connectivity on your own phone.
 
 ## 7. Prepare a signed release APK
