@@ -8,3 +8,9 @@ build/
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Android signing material — never commit private keys
+*.jks
+*.keystore
+*.p12
+*.pfx
