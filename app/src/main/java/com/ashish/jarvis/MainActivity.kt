@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun scheduleReminder(title: String, triggerAt: Long) {
         val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        ReminderStore(this).put(ReminderEntry(id, title, triggerAt))
         val intent = Intent(this, ReminderReceiver::class.java).putExtra("title", title).putExtra("id", id)
         val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         (getSystemService(ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
