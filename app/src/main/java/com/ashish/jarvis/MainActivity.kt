@@ -90,6 +90,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val lower = q.lowercase(Locale.getDefault())
         return try {
             when {
+                lower.contains("what time is it") || lower == "time" -> {
+                    "The time on your device is " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()) + "."
+                }
+                lower.contains("what is the date") || lower.contains("today's date") || lower == "date" -> {
+                    "Today is " + SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date()) + "."
+                }
                 lower.startsWith("remember that ") -> {
                     val fact = q.substringAfter("remember that ").trim()
                     if (memoryStore.remember(fact)) "I saved that information on this device. Say forget all memories to clear it."
