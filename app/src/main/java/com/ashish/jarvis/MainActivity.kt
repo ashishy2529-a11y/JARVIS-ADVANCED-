@@ -339,6 +339,7 @@ private fun SettingsDialog(settings: SecureSettings, onDismiss: () -> Unit) {
                 OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text("API key (blank keeps existing)") }, singleLine = true,
                     visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation())
                 TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Hide key" else "Show key") }
+                TextButton(onClick = { settings.saveApiKey(""); key = "" }) { Text("REMOVE SAVED API KEY") }
                 OutlinedTextField(value = endpoint, onValueChange = { endpoint = it }, label = { Text("HTTPS chat completions endpoint") }, singleLine = true)
                 OutlinedTextField(value = model, onValueChange = { model = it }, label = { Text("Model identifier") }, singleLine = true)
                 Text("Choose an OpenAI-compatible provider. Provider pricing and free quotas are controlled by that provider.", fontSize = 11.sp)
