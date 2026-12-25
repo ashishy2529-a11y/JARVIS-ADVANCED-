@@ -80,7 +80,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private fun askAi(history: List<ChatTurn>, question: String, onResult: (String) -> Unit) {
         aiExecutor.execute {
             val result = try { AiClient(secureSettings).answer(history, question, memoryStore.all()) }
-            catch (e: Exception) {\n                if (e.message?.startsWith("Add your AI API key") == true) LocalAssistant.reply(question)\n                else e.message ?: "I could not reach the AI service. Check your connection and settings."\n            }
+            catch (e: Exception) {
+                if (e.message?.startsWith("Add your AI API key") == true) LocalAssistant.reply(question)
+                else e.message ?: "I could not reach the AI service. Check your connection and settings."
+            }
             runOnUiThread { onResult(result) }
         }
     }
