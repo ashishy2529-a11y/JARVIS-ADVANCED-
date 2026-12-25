@@ -90,6 +90,20 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val lower = q.lowercase(Locale.getDefault())
         return try {
             when {
+                lower.startsWith("remember that ") -> {
+                    val fact = q.substringAfter("remember that ").trim()
+                    if (memoryStore.remember(fact)) "I saved that information on this device. Say forget all memories to clear it."
+                    else "Tell me what you would like me to remember."
+                }
+                lower == "what do you remember" || lower == "what do you remember about me" -> {
+                    val facts = memoryStore.all()
+                    if (facts.isEmpty()) "I do not have any saved personal memories."
+                    else "Here is what I have saved: " + facts.joinToString(". ")
+                }
+                lower == "forget all memories" || lower == "forget everything you remember" -> {
+                    memoryStore.clear()
+                    "All saved personal memories on this device have been cleared."
+                }
                 lower == "open settings" || lower == "open phone settings" -> {
                     startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
                     "Opening Android settings."
