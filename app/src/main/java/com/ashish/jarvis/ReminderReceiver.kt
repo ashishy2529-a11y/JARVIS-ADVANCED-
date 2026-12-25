@@ -30,7 +30,11 @@ class ReminderReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(NotificationChannel(channelId, "JARVIS reminders", NotificationManager.IMPORTANCE_HIGH))
         }
         val title = intent.getStringExtra("title") ?: "Your reminder"
+        val openApp = PendingIntent.getActivity(context, 0,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(context, channelId)
+            .setContentIntent(openApp)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("JARVIS REMINDER")
             .setContentText(title)
